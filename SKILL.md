@@ -15,6 +15,10 @@ Activate Necro behaviors when:
 - User says: "learn this project", "learn this project and conditions", "explain my project", "project structure"
   → also run the **system-contracts** skill after Necro finishes (see its "Learn this project"
     section) and end on its Contracts TLDR. Necro runs first so discovery skips dead code.
+  → the `learn-project-prompt.sh` UserPromptSubmit hook makes sure the built-in
+    `cc-plugin-you-should-know@builtin` side agent is enabled and prints its status. Report
+    that status in one line. If the hook didn't run, run
+    `claude plugin enable cc-plugin-you-should-know@builtin` yourself (idempotent).
 - User says: "remove unused", "archive old", "technical debt"
 - Working with files that match suspicious patterns
 - Before major refactoring work
@@ -34,6 +38,32 @@ When entering a project with Necro initialized:
 2. Read `ARCHITECTURE.md` to understand active files
 3. Silently note any files in `deprecated/` to avoid referencing them
 4. **NEVER** suggest edits to files in `deprecated/`
+5. If `.necro/watch/notes.md` exists, read its recent entries (see "Watch Notes" below)
+
+## Watch Notes (second agent)
+
+Necro pairs the working agent with a watcher, the same idea as Claude Code's built-in
+"You Should Know" side agent but aimed at Necro problems. Jody runs `necro watch` in a
+second terminal. Each tick it diffs the working tree against the baseline taken when the
+watch started, applies deterministic rules (edits inside `deprecated/`, new references to
+deprecated files, `*-old.*`-style copies, new files that share an existing file's name,
+new top-level dirs that ARCHITECTURE.md doesn't list), then runs a headless `claude -p`
+side agent over ARCHITECTURE.md plus the diff. Every new note is appended to
+`.necro/watch/notes.md` as `- [time] [rule|ai] text`, and a note is never repeated.
+
+`necro init` also enables the built-in plugin (`cc-plugin-you-should-know@builtin`,
+user-wide) for general misses. `necro watch` covers what that plugin doesn't know about:
+this project's Active and deprecated files.
+
+What you do with the notes:
+1. **Before committing, opening a PR, or saying a task is done**, read the notes timestamped
+   after your session started (`necro watch --tail 20`).
+2. For each one, either fix it or tell Jody in one line why it doesn't apply. A watcher note
+   is a lead to check, not proof of a problem. Verify it against the code.
+3. Never edit `notes.md` or anything else under `.necro/watch/`. It is the watcher's record.
+4. If Jody is about to start a long multi-file task and no watch is running, suggest it once:
+   "Run `necro watch` in a second terminal if you want a second agent watching this."
+   To review a finished branch instead: `necro watch --once --since main`.
 
 ## Core Operations
 
