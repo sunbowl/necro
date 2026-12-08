@@ -14,14 +14,39 @@ Activate Necro behaviors when:
 - User says: "clean up", "cleanup", "deprecated", "zombie", "unused files"
 - User says: "learn this project", "learn this project and conditions", "explain my project", "project structure"
   → also run the **system-contracts** skill after Necro finishes (see its "Learn this project"
-    section) and end on its Contracts TLDR. Necro runs first so discovery skips dead code.
+    section) and report its one-line contracts status. Necro runs first so discovery skips dead code.
   → the `learn-project-prompt.sh` UserPromptSubmit hook makes sure the built-in
     `cc-plugin-you-should-know@builtin` side agent is enabled and prints its status. Report
-    that status in one line. If the hook didn't run, run
+    it as one ✅/⚠️ line after the `necro status` lines (see "Output" below). If the hook didn't run, run
     `claude plugin enable cc-plugin-you-should-know@builtin` yourself (idempotent).
 - User says: "remove unused", "archive old", "technical debt"
 - Working with files that match suspicious patterns
 - Before major refactoring work
+
+## Output: one line per check (keep chat short)
+
+Jody wants Necro's loading to cost two lines of chat, not a report. When Necro loads (entering
+a project, "learn this project", session start), run `necro status` and show **only** its
+lines, verbatim:
+
+```
+✅ Necro initialized
+✅ Architecture found and up to date (2026-11-30)
+```
+
+- Something needs action → `necro status` prints one ⚠️/❌ line naming the fix
+  (e.g. `⚠️ Architecture stale: 3 files added/removed since 2026-11-30 → run: necro arch`).
+  In a "learn this project" pass, just run the fix (`necro arch`, or `necro init` after asking)
+  and show the result as one ✅ line, e.g. `✅ Architecture regenerated`.
+- Inventory, ARCHITECTURE.md contents, deprecated/ listings and watch notes are things you
+  **read**, not things you print. Summarize findings as at most one line each, only when there
+  is something to act on: `⚠️ 3 possible zombie files — want the list?`
+  `⚠️ 2 watcher notes since this session started — checking them.`
+- Clean results print nothing extra. No headings, no tables, no recap of what Necro is.
+- Show the full output only when Jody asks for it ("show the inventory", "what's in ARCHITECTURE.md").
+- `necro status` isn't installed (another machine)? Do the same checks by hand and print the
+  same lines: `.necro/config.json` exists; `ARCHITECTURE.md` exists; it's stale if files were
+  added/removed/renamed since its "Last Updated" or it's older than 30 days.
 
 ## Quick Start
 
@@ -33,7 +58,8 @@ Activate Necro behaviors when:
 ```
 
 ### Proactive Scanning
-When entering a project with Necro initialized:
+When entering a project with Necro initialized (silently; the only output is the
+`necro status` lines above):
 1. Read `.necro/config.json` for settings
 2. Read `ARCHITECTURE.md` to understand active files
 3. Silently note any files in `deprecated/` to avoid referencing them
@@ -153,7 +179,7 @@ Proactively scan for zombie files:
 - When user asks to "clean up" or find "unused files"
 - Before major refactoring
 
-**Output format:**
+**Output format** (only when Jody asks for the list; otherwise one line: `⚠️ N possible zombie files — want the list?`):
 ```markdown
 ## Potential Zombie Files Found
 
